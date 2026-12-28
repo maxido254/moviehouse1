@@ -13,11 +13,19 @@ on:
 permissions:
   contents: read
 
+# One run at a time per branch, so two releases cannot take the same version.
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   build:
     name: Build and verify Android APK
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    outputs:
+      version: ${{ steps.version.outputs.name }}
+      signed: ${{ steps.signing.outputs.signed }}
 
     steps:
       - name: Checkout source
@@ -40,18 +48,82 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v5
 
-      - name: Run unit tests, lint, and build debug APK
+      # Releases are numbered 1.0, 1.1, 1.2 ... from the existing v1.x tags.
+      # versionCode is 100 + x, so every release can upgrade the one before.
+      - name: Set app version
+        id: version
+        run: |
+          tags=$(git ls-remote --tags --refs origin 'v1.*')
+          last=$(echo "$tags" | sed -nE 's#.*refs/tags/v1\.([0-9]+)$#\1#p' | sort -n | tail -1)
+          next=$(( ${last:--1} + 1 ))
+          sed -i -E "s/^( *versionCode = ).*/\1$(( 100 + next ))/; s/^( *versionName = ).*/\1\"1.$next\"/" app/build.gradle.kts
+          grep -q "versionCode = $(( 100 + next ))$" app/build.gradle.kts
+          grep -q "versionName = \"1.$next\"" app/build.gradle.kts
+          echo "name=1.$next" >> "$GITHUB_OUTPUT"
+
+      # Signs releases with your own key when the four secrets are set.
+      - name: Set up release signing
+        id: signing
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::warning::No signing key set. Publishing a debug APK that cannot update an earlier install."
+            exit 0
+          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > app/release-key.jks
+          printf 'storeFile=release-key.jks\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
+            "$KEYSTORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" > key.properties
+          echo "signed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Run unit tests, lint, and build APK
+        env:
+          BUILD_TASK: ${{ steps.signing.outputs.signed == 'true' && ':app:assembleRelease' || ':app:assembleDebug' }}
         run: |
           chmod +x ./gradlew
           ./gradlew --no-daemon --stacktrace \
             :app:testDebugUnitTest \
             :app:lintDebug \
-            :app:assembleDebug
+            "$BUILD_TASK"
 
       - name: Upload MovieHouse APK
         uses: actions/upload-artifact@v7
         with:
-          name: MovieHouse-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          name: MovieHouse-apk
+          path: app/build/outputs/apk/*/*.apk
           if-no-files-found: error
           retention-days: 14
+
+  release:
+    name: Publish GitHub release
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download APK
+        uses: actions/download-artifact@v8
+        with:
+          name: MovieHouse-apk
+          path: apk
+
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.build.outputs.version }}
+          SIGNED: ${{ needs.build.outputs.signed }}
+        run: |
+          file="MovieHouse-$VERSION.apk"
+          cp "$(find apk -name '*.apk' | head -1)" "$file"
+          notes="MovieHouse $VERSION"
+          if [ "$SIGNED" != "true" ]; then
+            notes="$notes (debug build: uninstall any earlier version before installing)"
+          fi
+          gh release create "v$VERSION" "$file" --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --title "MovieHouse $VERSION" --notes "$notes"
