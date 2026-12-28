@@ -13,14 +13,13 @@ on:
 permissions:
   contents: read
 
-# One run at a time per branch, so two releases cannot take the same version.
 concurrency:
   group: android-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
   build:
-    name: Build and verify Android APK
+    name: Release build, unit tests and lint
     runs-on: ubuntu-latest
     timeout-minutes: 45
     outputs:
@@ -37,9 +36,8 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Verify preinstalled Android SDK
+      - name: Verify Android SDK
         run: |
-          echo "ANDROID_HOME=$ANDROID_HOME"
           test -d "$ANDROID_HOME/platforms"
           test -d "$ANDROID_HOME/build-tools"
           ls "$ANDROID_HOME/platforms"
@@ -48,10 +46,7 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v5
 
-      # Releases are numbered 1.0, 1.1, 1.2 ... from the existing v1.x tags.
-      # versionCode is 100 + x, so every release can upgrade the one before.
-      # Read the version declared by the AnyFilm v4.11 source. Do not rewrite it.
-      - name: Read app version
+      - name: Validate source version
         id: version
         run: |
           version_name=$(sed -nE 's/^[[:space:]]*versionName = "([^"]+)".*/\1/p' app/build.gradle.kts | head -1)
@@ -62,69 +57,93 @@ jobs:
           test "$version_code" = "$json_code"
           echo "name=$version_name" >> "$GITHUB_OUTPUT"
           echo "code=$version_code" >> "$GITHUB_OUTPUT"
-      # Signs releases with your own key when the four secrets are set.
-      - name: Set up release signing
-        id: signing
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-        env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: |
-          if [ -z "$KEYSTORE_BASE64" ]; then
-            echo "::warning::No signing key set. Publishing a debug APK that cannot update an earlier install."
-            exit 0
-          fi
-          echo "$KEYSTORE_BASE64" | base64 -d > app/release-key.jks
-          printf 'storeFile=release-key.jks\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
-            "$KEYSTORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" > key.properties
-          echo "signed=true" >> "$GITHUB_OUTPUT"
 
-      - name: Run unit tests, lint, and build APK
+      # Pull requests use a disposable certificate but still build the exact
+      # minified release variant. Main-branch releases require the user's key.
+      - name: Prepare release signing
+        id: signing
         env:
-          BUILD_TASK: ${{ steps.signing.outputs.signed == 'true' && ':app:assembleRelease' || ':app:assembleDebug' }}
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 || secrets.MOVIEHOUSE_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD || secrets.MOVIEHOUSE_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS || secrets.MOVIEHOUSE_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD || secrets.MOVIEHOUSE_KEY_PASSWORD }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            key_file="$RUNNER_TEMP/moviehouse-ci-test.jks"
+            keytool -genkeypair -noprompt -keystore "$key_file" \
+              -storepass android -keypass android -alias moviehouse-test \
+              -keyalg RSA -keysize 2048 -validity 3650 \
+              -dname "CN=MovieHouse CI Test"
+            store_password=android
+            key_alias=moviehouse-test
+            key_password=android
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+          else
+            if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
+              echo "::error::Main-branch release requires the persistent MovieHouse signing secrets."
+              exit 1
+            fi
+            key_file="$RUNNER_TEMP/moviehouse-release.jks"
+            echo "$KEYSTORE_BASE64" | base64 -d > "$key_file"
+            test -s "$key_file"
+            store_password="$KEYSTORE_PASSWORD"
+            key_alias="$KEY_ALIAS"
+            key_password="$KEY_PASSWORD"
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          fi
+          {
+            printf 'storeFile=%s\n' "$key_file"
+            printf 'storePassword=%s\n' "$store_password"
+            printf 'keyAlias=%s\n' "$key_alias"
+            printf 'keyPassword=%s\n' "$key_password"
+          } > key.properties
+
+      - name: Run tests, release lint and minified release build
         run: |
           chmod +x ./gradlew
           ./gradlew --no-daemon --stacktrace \
             :app:testDebugUnitTest \
-            :app:lintDebug \
-            "$BUILD_TASK"
+            :app:lintRelease \
+            :app:assembleRelease
 
-      - name: Upload MovieHouse APK
+      - name: Verify APK metadata
+        run: |
+          apk="app/build/outputs/apk/release/app-release.apk"
+          test -s "$apk"
+          echo "APK size: $(stat -c '%s' "$apk") bytes"
+          sha256sum "$apk"
+
+      - name: Upload MovieHouse release APK
         uses: actions/upload-artifact@v7
         with:
-          name: MovieHouse-apk
-          path: app/build/outputs/apk/*/*.apk
+          name: MovieHouse-release-apk
+          path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
           retention-days: 14
 
   release:
-    name: Publish GitHub release
+    name: Publish signed MovieHouse release
     needs: build
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: write
-
     steps:
-      - name: Download APK
+      - name: Download release APK
         uses: actions/download-artifact@v8
         with:
-          name: MovieHouse-apk
+          name: MovieHouse-release-apk
           path: apk
 
-      - name: Create release
+      - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.build.outputs.version }}
           SIGNED: ${{ needs.build.outputs.signed }}
         run: |
+          test "$SIGNED" = "true"
           file="MovieHouse-$VERSION.apk"
           cp "$(find apk -name '*.apk' | head -1)" "$file"
-          notes="MovieHouse $VERSION"
-          if [ "$SIGNED" != "true" ]; then
-            notes="$notes (debug build: uninstall any earlier version before installing)"
-          fi
-          gh release create "v$VERSION" "$file" --repo "$GITHUB_REPOSITORY" \
-            --target "$GITHUB_SHA" --title "MovieHouse $VERSION" --notes "$notes"
+          gh release create "moviehouse-v$VERSION" "$file" --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --title "MovieHouse $VERSION" \
+            --notes "MovieHouse $VERSION - minified release build."
