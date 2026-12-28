@@ -1671,8 +1671,8 @@ class MovieBoxLocalRouter(private val context: Context) {
 
                         var webCaptions: List<MovieBoxWebCaption> = emptyList()
 
-                        if (MovieBoxWebContract.hasPlayableWebStream(webPlay)) {
-                            webCaptions = webPlay!!.captions
+                        if (webPlay != null && MovieBoxWebContract.hasPlayableWebStream(webPlay)) {
+                            webCaptions = webPlay.captions
                             streams = webPlay.streams.map { ws ->
                                 mapOf<String, Any?>(
                                     "quality" to ws.quality,
