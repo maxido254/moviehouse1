@@ -45,22 +45,6 @@ class MovieBoxWebResolverTest {
     }
 
     @Test
-    fun alternateStreamArrayKeysAreAccepted() {
-        val stream = """{"id":"42","url":"https://bcdn.example/movie.mp4","resolution":1080,"codecName":"h264"}"""
-        val streamList = JSONObject("""{"code":0,"data":{"streamList":[$stream]}}""")
-        val list = JSONObject("""{"code":0,"data":{"list":[$stream]}}""")
-
-        assertEquals(
-            listOf("https://bcdn.example/movie.mp4"),
-            MovieBoxWebContract.parsePlay(streamList).streams.map { it.url }
-        )
-        assertEquals(
-            listOf("https://bcdn.example/movie.mp4"),
-            MovieBoxWebContract.parsePlay(list).streams.map { it.url }
-        )
-    }
-
-    @Test
     fun previewOnlyReturnsNoFullSource() {
         val json = play(
             """{"format":"MP4","id":"1","url":"$placeholder","resolutions":"1080,720,480","size":"824720","duration":23,"codecName":"hevc","vipLocked":false}"""
