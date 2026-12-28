@@ -585,8 +585,17 @@ fun rewriteStreamJson(jsonStr: String): String {
     val resolutions = parsed["resolutions"] as? String ?: ""
     
     val streamList = mutableListOf<Map<String, Any?>>()
-    val serverStreamList = (parsed["streamList"] ?: parsed["streams"]) as? List<Map<String, Any?>>
-    
+    val rawServerStreamList = (parsed["streamList"] ?: parsed["streams"]) as? List<Map<String, Any?>>
+    // The web resolver returns its CDN Referer/Origin headers as signCookie,
+    // while StreamItem and PlayerScreen consume the cookie field. Normalize both
+    // names here so the required request headers reach ExoPlayer.
+    val serverStreamList = rawServerStreamList?.map { stream ->
+        val existingCookie = stream["cookie"]?.toString().orEmpty()
+        val signCookie = stream["signCookie"]?.toString().orEmpty()
+        if (existingCookie.isNotBlank() || signCookie.isBlank()) stream
+        else stream + ("cookie" to signCookie)
+    }
+
     // Use serverStreamList directly when present so we don't synthesize fake resolutions
     if (!serverStreamList.isNullOrEmpty()) {
         streamList.addAll(serverStreamList)
