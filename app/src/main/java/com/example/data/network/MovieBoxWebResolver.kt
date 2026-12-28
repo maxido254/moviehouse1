@@ -142,12 +142,7 @@ object MovieBoxWebContract {
         if (flagTrue(data, "limited") || flagTrue(data, "vipLocked")) {
             return MovieBoxWebPlay(emptyList(), emptyList(), restricted = true)
         }
-        // Provider responses have used more than one key for the same stream array.
-        // Accept the known variants so a valid movie response is not mistaken for "no source".
-        val array = data.optJSONArray("streams")
-            ?: data.optJSONArray("streamList")
-            ?: data.optJSONArray("list")
-            ?: return MovieBoxWebPlay(emptyList(), emptyList())
+        val array = data.optJSONArray("streams") ?: return MovieBoxWebPlay(emptyList(), emptyList())
         val streams = mutableListOf<MovieBoxWebStream>()
         for (index in 0 until array.length()) {
             val stream = array.optJSONObject(index) ?: continue
