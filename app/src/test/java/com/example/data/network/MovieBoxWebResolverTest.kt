@@ -45,6 +45,15 @@ class MovieBoxWebResolverTest {
     }
 
     @Test
+    fun streamListWebResponseIsAccepted() {
+        val json = JSONObject(
+            """{"code":0,"data":{"streamList":[{"id":"42","url":"https://cdn.example/movie.mp4","resolution":1080}]}}"""
+        )
+        val parsed = MovieBoxWebContract.parsePlay(json)
+        assertEquals(listOf("https://cdn.example/movie.mp4"), parsed.streams.map { it.url })
+    }
+
+    @Test
     fun emptyWebPlaybackFallsBackToExistingMovieBoxResolvers() {
         assertFalse(MovieBoxWebContract.hasPlayableWebStream(null))
         assertFalse(MovieBoxWebContract.hasPlayableWebStream(MovieBoxWebPlay(emptyList(), emptyList())))
