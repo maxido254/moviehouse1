@@ -1587,7 +1587,7 @@ fun SettingsScreen(
 
                 // Section Label: ABOUT & COMMUNITY
                 Text(
-                    text = "ABOUT & COMMUNITY",
+                    text = "ABOUT & SUPPORT",
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
                     color = TextSecondary.copy(alpha = 0.8f),
@@ -1595,16 +1595,7 @@ fun SettingsScreen(
                     modifier = Modifier.padding(start = 6.dp, bottom = 8.dp)
                 )
 
-                // Group 3: Community & Updates
-                var showSettingsTelegramDialog by remember { mutableStateOf(false) }
-
-                if (showSettingsTelegramDialog) {
-                    TelegramJoinDialog(
-                        onDismiss = { showSettingsTelegramDialog = false },
-                        telegramUrl = "https://t.me/AnyFilmOfficial"
-                    )
-                }
-
+                // Group 3: Company & Support
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     colors = CardDefaults.cardColors(containerColor = ObsidianCard),
@@ -1612,42 +1603,83 @@ fun SettingsScreen(
                 ) {
                     Column(modifier = Modifier.fillMaxWidth()) {
 
-                        // Join Telegram Row
+                        // Company identity
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable { showSettingsTelegramDialog = true }
                                 .padding(14.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(
-                                    imageVector = Icons.Filled.Send,
-                                    contentDescription = "Telegram",
-                                    tint = Color(0xFF0EA2DE),
-                                    modifier = Modifier
-                                        .size(18.dp)
-                                        .rotate(-25f)
+                            Icon(
+                                imageVector = Icons.Filled.Business,
+                                contentDescription = "Company",
+                                tint = CinematicRed,
+                                modifier = Modifier.size(22.dp)
+                            )
+                            Spacer(modifier = Modifier.width(14.dp))
+                            Column {
+                                Text(
+                                    text = "maxidoinc",
+                                    color = TextPrimary,
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.SemiBold
                                 )
-                                Spacer(modifier = Modifier.width(12.dp))
-                                Column {
-                                    Text(
-                                        text = "Join Telegram Channel",
-                                        fontSize = 15.sp,
-                                        color = TextPrimary,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
-                                    Text(
-                                        text = "Get early access, requests & updates",
-                                        fontSize = 12.sp,
-                                        color = TextSecondary
-                                    )
+                                Text(
+                                    text = "MovieHouse company",
+                                    color = TextSecondary,
+                                    fontSize = 12.sp
+                                )
+                            }
+                        }
+
+                        HorizontalDivider(
+                            color = Color.White.copy(alpha = 0.06f),
+                            thickness = 1.dp,
+                            modifier = Modifier.padding(horizontal = 14.dp)
+                        )
+
+                        // WhatsApp support contact
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    try {
+                                        val whatsappUrl = "https://wa.me/254115710055?text=Hello%20maxidoinc%2C%20I%20need%20help%20with%20MovieHouse."
+                                        val intent = android.content.Intent(
+                                            android.content.Intent.ACTION_VIEW,
+                                            android.net.Uri.parse(whatsappUrl)
+                                        )
+                                        context.startActivity(intent)
+                                    } catch (_: Exception) {
+                                        Toast.makeText(context, "Could not open WhatsApp", Toast.LENGTH_SHORT).show()
+                                    }
                                 }
+                                .padding(14.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Chat,
+                                contentDescription = "WhatsApp",
+                                tint = Color(0xFF25D366),
+                                modifier = Modifier.size(22.dp)
+                            )
+                            Spacer(modifier = Modifier.width(14.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "WhatsApp Support",
+                                    color = TextPrimary,
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                Text(
+                                    text = "0115710055",
+                                    color = TextSecondary,
+                                    fontSize = 12.sp
+                                )
                             }
                             Icon(
                                 imageVector = Icons.Filled.ChevronRight,
-                                contentDescription = "Navigate",
+                                contentDescription = "Open WhatsApp",
                                 tint = TextSecondary,
                                 modifier = Modifier.size(18.dp)
                             )
