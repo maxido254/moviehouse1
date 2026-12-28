@@ -440,7 +440,7 @@ fun TelegramJoinDialog(
                 Text(
                     text = buildAnnotatedString {
                         append("Join ")
-                        withStyle(SpanStyle(color = Color(0xFFFF2A6D))) {
+                        withStyle(SpanStyle(color = Color(0xFFA78BFA))) {
                             append("MovieHouse")
                         }
                         append(" Community")
