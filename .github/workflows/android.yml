@@ -50,17 +50,18 @@ jobs:
 
       # Releases are numbered 1.0, 1.1, 1.2 ... from the existing v1.x tags.
       # versionCode is 100 + x, so every release can upgrade the one before.
-      - name: Set app version
+      # Read the version declared by the AnyFilm v4.11 source. Do not rewrite it.
+      - name: Read app version
         id: version
         run: |
-          tags=$(git ls-remote --tags --refs origin 'v1.*')
-          last=$(echo "$tags" | sed -nE 's#.*refs/tags/v1\.([0-9]+)$#\1#p' | sort -n | tail -1)
-          next=$(( ${last:--1} + 1 ))
-          sed -i -E "s/^( *versionCode = ).*/\1$(( 100 + next ))/; s/^( *versionName = ).*/\1\"1.$next\"/" app/build.gradle.kts
-          grep -q "versionCode = $(( 100 + next ))$" app/build.gradle.kts
-          grep -q "versionName = \"1.$next\"" app/build.gradle.kts
-          echo "name=1.$next" >> "$GITHUB_OUTPUT"
-
+          version_name=$(sed -nE 's/^[[:space:]]*versionName = "([^"]+)".*/\1/p' app/build.gradle.kts | head -1)
+          version_code=$(sed -nE 's/^[[:space:]]*versionCode = ([0-9]+).*/\1/p' app/build.gradle.kts | head -1)
+          json_name=$(jq -r '.versionName' version.json)
+          json_code=$(jq -r '.versionCode' version.json)
+          test "$version_name" = "$json_name"
+          test "$version_code" = "$json_code"
+          echo "name=$version_name" >> "$GITHUB_OUTPUT"
+          echo "code=$version_code" >> "$GITHUB_OUTPUT"
       # Signs releases with your own key when the four secrets are set.
       - name: Set up release signing
         id: signing
