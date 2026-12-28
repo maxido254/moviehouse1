@@ -128,6 +128,10 @@ object MovieBoxWebContract {
 
     private fun encode(value: String): String = URLEncoder.encode(value, "UTF-8")
 
+    /** Use the web route only when it actually supplied a playable stream. */
+    fun hasPlayableWebStream(play: MovieBoxWebPlay?): Boolean =
+        play?.streams?.isNotEmpty() == true
+
     fun parsePlay(root: JSONObject, season: Int = 0, episode: Int = 0): MovieBoxWebPlay {
         if (root.has("code")) {
             val code = root.opt("code")?.toString()?.toIntOrNull()
