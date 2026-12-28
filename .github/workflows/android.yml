@@ -4,7 +4,6 @@ on:
   push:
     branches:
       - main
-      - moviehouse-branding-only-purple
   pull_request:
     branches:
       - main
@@ -14,8 +13,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: android-${{ github.ref }}
-  cancel-in-progress: false
+  group: android-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
