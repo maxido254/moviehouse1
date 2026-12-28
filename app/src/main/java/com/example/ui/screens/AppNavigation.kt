@@ -142,9 +142,9 @@ fun SplashScreen(
             .background(
                 Brush.verticalGradient(
                     colors = listOf(
-                        Color(0xFF140204),
+                        Color(0xFF241642),
                         ObsidianDark,
-                        Color(0xFF07080D)
+                        Color(0xFF080510)
                     )
                 )
             ),
@@ -159,8 +159,8 @@ fun SplashScreen(
         ) {
             // Standalone App Logo sitting cleanly on dark background
             androidx.compose.foundation.Image(
-                painter = painterResource(id = R.drawable.ic_popup_logo),
-                contentDescription = "AnyFilm Logo",
+                painter = painterResource(id = R.drawable.moviehouse_logo),
+                contentDescription = "MovieHouse Logo",
                 modifier = Modifier.size(110.dp)
             )
 
@@ -169,9 +169,9 @@ fun SplashScreen(
             // Cinematic App Title
             Text(
                 text = buildAnnotatedString {
-                    append("ANY")
-                    withStyle(SpanStyle(color = Color(0xFFFF2A6D))) {
-                        append("FILM")
+                    append("MOVIE")
+                    withStyle(SpanStyle(color = Color(0xFFA78BFA))) {
+                        append("HOUSE")
                     }
                 },
                 fontSize = 24.sp,
@@ -416,7 +416,7 @@ fun TelegramJoinDialog(
                 .fillMaxWidth(0.86f)
                 .wrapContentHeight(),
             shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(containerColor = Color(0xFF1C1D22)),
+            colors = CardDefaults.cardColors(containerColor = Color(0xFF1B1430)),
             elevation = CardDefaults.cardElevation(defaultElevation = 12.dp)
         ) {
             Column(
@@ -428,8 +428,8 @@ fun TelegramJoinDialog(
             ) {
                 // App Logo sitting cleanly on dark background
                 Image(
-                    painter = painterResource(id = R.drawable.ic_popup_logo),
-                    contentDescription = "AnyFilm Logo",
+                    painter = painterResource(id = R.drawable.moviehouse_logo),
+                    contentDescription = "MovieHouse Logo",
                     contentScale = ContentScale.Fit,
                     modifier = Modifier.size(76.dp)
                 )
@@ -439,11 +439,11 @@ fun TelegramJoinDialog(
                 // Title
                 Text(
                     text = buildAnnotatedString {
-                        append("Join the Any")
+                        append("Join ")
                         withStyle(SpanStyle(color = Color(0xFFFF2A6D))) {
-                            append("Film")
+                            append("MovieHouse")
                         }
-                        append(" Family")
+                        append(" Community")
                     },
                     color = Color.White,
                     fontSize = 20.sp,
@@ -480,7 +480,7 @@ fun TelegramJoinDialog(
                         .height(48.dp)
                         .background(
                             brush = androidx.compose.ui.graphics.Brush.horizontalGradient(
-                                colors = listOf(Color(0xFF7C3AED), Color(0xFFE130CF))
+                                colors = listOf(Color(0xFF8B5CF6), Color(0xFF6D28D9))
                             ),
                             shape = RoundedCornerShape(12.dp)
                         ),
@@ -551,8 +551,8 @@ fun ForceUpdateFullScreen(
         ) {
             // Standalone App Logo sitting cleanly on dark background
             Image(
-                painter = painterResource(id = R.drawable.ic_popup_logo),
-                contentDescription = "AnyFilm",
+                painter = painterResource(id = R.drawable.moviehouse_logo),
+                contentDescription = "MovieHouse",
                 modifier = Modifier.size(100.dp)
             )
 
