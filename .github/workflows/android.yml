@@ -68,7 +68,7 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS || secrets.MOVIEHOUSE_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD || secrets.MOVIEHOUSE_KEY_PASSWORD }}
         run: |
-          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ] || [ "$GITHUB_REF" != "refs/heads/main" ]; then
             key_file="$RUNNER_TEMP/moviehouse-ci-test.jks"
             keytool -genkeypair -noprompt -keystore "$key_file" \
               -storepass android -keypass android -alias moviehouse-test \
