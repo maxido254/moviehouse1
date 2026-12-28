@@ -105,10 +105,15 @@ jobs:
             :app:lintRelease \
             :app:assembleRelease
 
-      - name: Verify APK metadata
+      - name: Verify APK signature, alignment and metadata
         run: |
+          set -euo pipefail
           apk="app/build/outputs/apk/release/app-release.apk"
           test -s "$apk"
+          build_tools_version="$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)"
+          build_tools="$ANDROID_HOME/build-tools/$build_tools_version"
+          "$build_tools/apksigner" verify --verbose --print-certs "$apk"
+          "$build_tools/zipalign" -c -v 4 "$apk"
           echo "APK size: $(stat -c '%s' "$apk") bytes"
           sha256sum "$apk"
 
