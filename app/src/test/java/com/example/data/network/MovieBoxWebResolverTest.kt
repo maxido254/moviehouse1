@@ -55,6 +55,19 @@ class MovieBoxWebResolverTest {
     }
 
     @Test
+    fun webStreamSignCookieIsMappedToPlayerCookieHeader() {
+        val requiredHeaders = "Referer=https://movieboxhd.net/;Origin=https://movieboxhd.net"
+        val raw = JSONObject(
+            rewriteStreamJson(
+                """{"streamList":[{"quality":"1080p","url":"https://cdn.example/movie.mp4","signCookie":"$requiredHeaders"}]}"""
+            )
+        )
+        val stream = raw.getJSONArray("streamList").getJSONObject(0)
+        assertEquals(requiredHeaders, stream.getString("cookie"))
+        assertEquals(requiredHeaders, stream.getString("signCookie"))
+    }
+
+    @Test
     fun previewOnlyReturnsNoFullSource() {
         val json = play(
             """{"format":"MP4","id":"1","url":"$placeholder","resolutions":"1080,720,480","size":"824720","duration":23,"codecName":"hevc","vipLocked":false}"""
