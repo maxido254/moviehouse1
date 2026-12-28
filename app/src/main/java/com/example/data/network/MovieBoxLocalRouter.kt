@@ -1671,8 +1671,8 @@ class MovieBoxLocalRouter(private val context: Context) {
 
                         var webCaptions: List<MovieBoxWebCaption> = emptyList()
 
-                        if (webPlay != null) {
-                            webCaptions = webPlay.captions
+                        if (MovieBoxWebContract.hasPlayableWebStream(webPlay)) {
+                            webCaptions = webPlay!!.captions
                             streams = webPlay.streams.map { ws ->
                                 mapOf<String, Any?>(
                                     "quality" to ws.quality,
@@ -1687,6 +1687,12 @@ class MovieBoxLocalRouter(private val context: Context) {
                             }.toMutableList()
                             Log.i("LocalMovieBoxServer", "Web playback resolved for $finalSubjectId: ${streams.size} stream(s), restricted=${webPlay.restricted}")
                         } else {
+                        if (webPlay != null) {
+                            Log.w(
+                                "LocalMovieBoxServer",
+                                "Web playback returned zero playable streams for $finalSubjectId (restricted=${webPlay.restricted}); falling back to MovieBox mobile/resource/TV resolution"
+                            )
+                        }
 
                         val rawResponse = makeOfficialRequest("GET", "/wefeed-mobile-bff/subject-api/play-info/v2", params)
 
