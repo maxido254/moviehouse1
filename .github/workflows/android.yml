@@ -105,6 +105,15 @@ jobs:
             :app:lintRelease \
             :app:assembleRelease
 
+      # Gradle only shows the first lint error, so print them all on failure.
+      - name: Show lint errors
+        if: failure()
+        run: |
+          report=$(find app/build -name 'lint-results-release.txt' | head -1)
+          if [ -n "$report" ]; then
+            grep -E ': Error: ' "$report" | sed "s#$GITHUB_WORKSPACE/##" || true
+          fi
+
       - name: Verify APK signature, alignment and metadata
         run: |
           set -euo pipefail
