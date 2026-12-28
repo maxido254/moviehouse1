@@ -67,7 +67,17 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS || secrets.MOVIEHOUSE_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD || secrets.MOVIEHOUSE_KEY_PASSWORD }}
         run: |
-          if [ "$GITHUB_EVENT_NAME" = "pull_request" ] || [ "$GITHUB_REF" != "refs/heads/main" ]; then
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
+            # Reuse the persistent app key in PR builds too, so a validated APK
+            # can update an existing installation without changing signatures.
+            key_file="$RUNNER_TEMP/moviehouse-release.jks"
+            echo "$KEYSTORE_BASE64" | base64 -d > "$key_file"
+            test -s "$key_file"
+            store_password="$KEYSTORE_PASSWORD"
+            key_alias="$KEY_ALIAS"
+            key_password="$KEY_PASSWORD"
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          elif [ "$GITHUB_EVENT_NAME" = "pull_request" ] || [ "$GITHUB_REF" != "refs/heads/main" ]; then
             key_file="$RUNNER_TEMP/moviehouse-ci-test.jks"
             keytool -genkeypair -noprompt -keystore "$key_file" \
               -storepass android -keypass android -alias moviehouse-test \
@@ -78,17 +88,8 @@ jobs:
             key_password=android
             echo "signed=false" >> "$GITHUB_OUTPUT"
           else
-            if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
-              echo "::error::Main-branch release requires the persistent MovieHouse signing secrets."
-              exit 1
-            fi
-            key_file="$RUNNER_TEMP/moviehouse-release.jks"
-            echo "$KEYSTORE_BASE64" | base64 -d > "$key_file"
-            test -s "$key_file"
-            store_password="$KEYSTORE_PASSWORD"
-            key_alias="$KEY_ALIAS"
-            key_password="$KEY_PASSWORD"
-            echo "signed=true" >> "$GITHUB_OUTPUT"
+            echo "::error::Main-branch release requires the persistent MovieHouse signing secrets."
+            exit 1
           fi
           {
             printf 'storeFile=%s\n' "$key_file"
