@@ -146,7 +146,9 @@ object MovieBoxWebContract {
         if (flagTrue(data, "limited") || flagTrue(data, "vipLocked")) {
             return MovieBoxWebPlay(emptyList(), emptyList(), restricted = true)
         }
-        val array = data.optJSONArray("streams") ?: return MovieBoxWebPlay(emptyList(), emptyList())
+        val array = data.optJSONArray("streams")
+            ?: data.optJSONArray("streamList")
+            ?: return MovieBoxWebPlay(emptyList(), emptyList())
         val streams = mutableListOf<MovieBoxWebStream>()
         for (index in 0 until array.length()) {
             val stream = array.optJSONObject(index) ?: continue
