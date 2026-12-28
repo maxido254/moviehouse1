@@ -45,6 +45,16 @@ class MovieBoxWebResolverTest {
     }
 
     @Test
+    fun emptyWebPlaybackFallsBackToExistingMovieBoxResolvers() {
+        assertFalse(MovieBoxWebContract.hasPlayableWebStream(null))
+        assertFalse(MovieBoxWebContract.hasPlayableWebStream(MovieBoxWebPlay(emptyList(), emptyList())))
+        val playable = MovieBoxWebContract.parsePlay(
+            play("""{"id":"7","url":"https://cdn.example/movie.mp4","resolution":1080}""")
+        )
+        assertTrue(MovieBoxWebContract.hasPlayableWebStream(playable))
+    }
+
+    @Test
     fun previewOnlyReturnsNoFullSource() {
         val json = play(
             """{"format":"MP4","id":"1","url":"$placeholder","resolutions":"1080,720,480","size":"824720","duration":23,"codecName":"hevc","vipLocked":false}"""
