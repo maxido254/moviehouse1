@@ -190,6 +190,14 @@ fun SplashScreen(
                 color = TextSecondary
             )
 
+            Text(
+                text = "by maxidoinc",
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Medium,
+                letterSpacing = 1.sp,
+                color = TextSecondary.copy(alpha = 0.78f)
+            )
+
             Spacer(modifier = Modifier.height(32.dp))
 
             // Smooth sleek loading bar
@@ -392,138 +400,6 @@ fun LockoutScreen(viewModel: MovieViewModel) {
                 },
                 containerColor = ObsidianCard
             )
-        }
-    }
-}
-
-@Composable
-fun TelegramJoinDialog(
-    onDismiss: () -> Unit,
-    telegramUrl: String = "https://t.me/AnyFilmOfficial"
-) {
-    val context = LocalContext.current
-
-    androidx.compose.ui.window.Dialog(
-        onDismissRequest = onDismiss,
-        properties = androidx.compose.ui.window.DialogProperties(
-            dismissOnBackPress = true,
-            dismissOnClickOutside = true,
-            usePlatformDefaultWidth = false
-        )
-    ) {
-        Card(
-            modifier = Modifier
-                .fillMaxWidth(0.86f)
-                .wrapContentHeight(),
-            shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(containerColor = Color(0xFF1B1430)),
-            elevation = CardDefaults.cardElevation(defaultElevation = 12.dp)
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 24.dp, vertical = 28.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                // App Logo sitting cleanly on dark background
-                Image(
-                    painter = painterResource(id = R.drawable.moviehouse_logo),
-                    contentDescription = "MovieHouse Logo",
-                    contentScale = ContentScale.Fit,
-                    modifier = Modifier.size(76.dp)
-                )
-
-                Spacer(modifier = Modifier.height(18.dp))
-
-                // Title
-                Text(
-                    text = buildAnnotatedString {
-                        append("Join ")
-                        withStyle(SpanStyle(color = Color(0xFFA78BFA))) {
-                            append("MovieHouse")
-                        }
-                        append(" Community")
-                    },
-                    color = Color.White,
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Center
-                )
-
-                Spacer(modifier = Modifier.height(10.dp))
-
-                // Subtitle / Description
-                Text(
-                    text = "Be a special member of our Telegram family \u2014 get early access, request titles, and hear about new features first.",
-                    color = Color(0xFFA6A6B0),
-                    fontSize = 13.5.sp,
-                    lineHeight = 19.sp,
-                    textAlign = TextAlign.Center
-                )
-
-                Spacer(modifier = Modifier.height(24.dp))
-
-                // Action Button: Join Telegram
-                Button(
-                    onClick = {
-                        try {
-                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(telegramUrl))
-                            context.startActivity(intent)
-                        } catch (e: Exception) {
-                            Toast.makeText(context, "Could not open Telegram: ${e.message}", Toast.LENGTH_SHORT).show()
-                        }
-                        onDismiss()
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(48.dp)
-                        .background(
-                            brush = androidx.compose.ui.graphics.Brush.horizontalGradient(
-                                colors = listOf(Color(0xFF8B5CF6), Color(0xFF6D28D9))
-                            ),
-                            shape = RoundedCornerShape(12.dp)
-                        ),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent),
-                    contentPadding = PaddingValues()
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Send,
-                            contentDescription = "Telegram",
-                            tint = Color.White,
-                            modifier = Modifier
-                                .size(18.dp)
-                                .rotate(-25f)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = "Join Telegram",
-                            color = Color.White,
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(14.dp))
-
-                // Dismiss: Maybe later
-                TextButton(
-                    onClick = onDismiss
-                ) {
-                    Text(
-                        text = "Maybe later",
-                        color = Color(0xFF92929D),
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Medium
-                    )
-                }
-            }
         }
     }
 }
@@ -902,16 +778,10 @@ fun AppUpdateDialog(
 @Composable
 fun MainContent(viewModel: MovieViewModel) {
     var activeTab by remember { mutableStateOf("home") } // home, search, watchlist, history, account
-    val updateInfo = viewModel.availableUpdateInfo
-    val isForceUpdateActive = updateInfo?.isForceUpdate == true
-    var forceUpdateAllowDownloadsOnly by remember { mutableStateOf(false) }
+    // Remote update flags never block navigation or interrupt playback.
+    val isForceUpdateActive = false
 
     val context = LocalContext.current
-    val prefs = remember(context) { context.getSharedPreferences("app_settings_prefs", android.content.Context.MODE_PRIVATE) }
-    val lastShownMillis = remember { prefs.getLong("last_telegram_prompt_timestamp", 0L) }
-    val cooldownPeriodMillis = 168L * 60 * 60 * 1000 // 168 hours (7 days)
-    val shouldPromptTelegram = remember { (System.currentTimeMillis() - lastShownMillis) >= cooldownPeriodMillis }
-    var showTelegramDialog by rememberSaveable { mutableStateOf(shouldPromptTelegram) }
     var lastBackPressTime by remember { mutableStateOf(0L) }
 
     // Back navigation across tabs
@@ -1138,54 +1008,7 @@ fun MainContent(viewModel: MovieViewModel) {
             )
         }
 
-        // In-App Smart/Force Update Screen
-        val updateInfo = viewModel.availableUpdateInfo
-        if (updateInfo != null && viewModel.playInfo == null) {
-            if (updateInfo.isForceUpdate) {
-                if (activeTab != "download") {
-                    ForceUpdateFullScreen(
-                        updateInfo = updateInfo,
-                        isDownloading = viewModel.isDownloadingUpdate,
-                        progress = viewModel.updateDownloadProgress,
-                        statusText = viewModel.updateStatusMessage,
-                        onUpdateClick = {
-                            viewModel.downloadAndInstallUpdate(context, updateInfo.downloadUrl)
-                        },
-                        onGoToDownloads = {
-                            activeTab = "download"
-                        }
-                    )
-                }
-            } else {
-                AppUpdateDialog(
-                    updateInfo = updateInfo,
-                    isDownloading = viewModel.isDownloadingUpdate,
-                    progress = viewModel.updateDownloadProgress,
-                    statusText = viewModel.updateStatusMessage,
-                    onUpdateClick = {
-                        viewModel.downloadAndInstallUpdate(context, updateInfo.downloadUrl)
-                    },
-                    onDismiss = {
-                        android.preference.PreferenceManager.getDefaultSharedPreferences(context)
-                            .edit()
-                            .putLong("last_update_dismissed_timestamp", System.currentTimeMillis())
-                            .apply()
-                        viewModel.availableUpdateInfo = null
-                    }
-                )
-            }
-        }
 
-        // Telegram Channel Welcome Popup on App Open (168-hour cooldown)
-        if (showTelegramDialog && viewModel.playInfo == null && updateInfo == null) {
-            TelegramJoinDialog(
-                onDismiss = {
-                    prefs.edit().putLong("last_telegram_prompt_timestamp", System.currentTimeMillis()).apply()
-                    showTelegramDialog = false
-                },
-                telegramUrl = "https://t.me/AnyFilmOfficial"
-            )
-        }
     }
 }
 
