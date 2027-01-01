@@ -1611,9 +1611,9 @@ fun SettingsScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Image(
-                                painter = painterResource(id = R.drawable.moviehouse_brand),
+                                painter = painterResource(id = R.drawable.moviehouse_launcher),
                                 contentDescription = "MovieHouse",
-                                contentScale = ContentScale.Crop,
+                                contentScale = ContentScale.Fit,
                                 modifier = Modifier
                                     .size(48.dp)
                                     .clip(RoundedCornerShape(10.dp))
