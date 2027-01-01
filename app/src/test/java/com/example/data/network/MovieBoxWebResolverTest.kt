@@ -45,6 +45,38 @@ class MovieBoxWebResolverTest {
     }
 
     @Test
+    fun streamListWebResponseIsAccepted() {
+        val json = JSONObject(
+            """{"code":0,"data":{"streamList":[{"id":"42","url":"https://cdn.example/movie.mp4","resolution":1080}]}}"""
+        )
+        val parsed = MovieBoxWebContract.parsePlay(json)
+        assertEquals(listOf("https://cdn.example/movie.mp4"), parsed.streams.map { it.url })
+    }
+
+    @Test
+    fun emptyWebPlaybackFallsBackToExistingMovieBoxResolvers() {
+        assertFalse(MovieBoxWebContract.hasPlayableWebStream(null))
+        assertFalse(MovieBoxWebContract.hasPlayableWebStream(MovieBoxWebPlay(emptyList(), emptyList())))
+        val playable = MovieBoxWebContract.parsePlay(
+            play("""{"id":"7","url":"https://cdn.example/movie.mp4","resolution":1080}""")
+        )
+        assertTrue(MovieBoxWebContract.hasPlayableWebStream(playable))
+    }
+
+    @Test
+    fun webStreamSignCookieIsMappedToPlayerCookieHeader() {
+        val requiredHeaders = "Referer=https://movieboxhd.net/;Origin=https://movieboxhd.net"
+        val raw = JSONObject(
+            rewriteStreamJson(
+                """{"streamList":[{"quality":"1080p","url":"https://cdn.example/movie.mp4","signCookie":"$requiredHeaders"}]}"""
+            )
+        )
+        val stream = raw.getJSONArray("streamList").getJSONObject(0)
+        assertEquals(requiredHeaders, stream.getString("cookie"))
+        assertEquals(requiredHeaders, stream.getString("signCookie"))
+    }
+
+    @Test
     fun previewOnlyReturnsNoFullSource() {
         val json = play(
             """{"format":"MP4","id":"1","url":"$placeholder","resolutions":"1080,720,480","size":"824720","duration":23,"codecName":"hevc","vipLocked":false}"""
@@ -161,6 +193,28 @@ class MovieBoxWebResolverTest {
         assertNull(MovieBoxWebContract.detailPathForSubject(JSONObject("{\"code\":0}"), "111"))
     }
 
+    @Test
+    fun webSearchItemsAcceptItemsListAndSubjectsButRejectProviderErrors() {
+        val itemsResponse = JSONObject(
+            """{"code":0,"data":{"items":[{"subjectId":"101","title":"Doomsday"}]}}"""
+        )
+        assertEquals("Doomsday", MovieBoxWebContract.searchItems(itemsResponse).single().getString("title"))
+
+        val listResponse = JSONObject(
+            """{"code":200,"data":{"list":[{"subjectId":"102","title":"Doomsday"}]}}"""
+        )
+        assertEquals("102", MovieBoxWebContract.searchItems(listResponse).single().getString("subjectId"))
+
+        val subjectsResponse = JSONObject(
+            """{"data":{"subjects":[{"subjectId":"103","title":"Doomsday"}]}}"""
+        )
+        assertEquals("103", MovieBoxWebContract.searchItems(subjectsResponse).single().getString("subjectId"))
+
+        val rejected = JSONObject(
+            """{"code":401,"message":"token rejected","data":{"items":[{"subjectId":"104","title":"Doomsday"}]}}"""
+        )
+        assertTrue(MovieBoxWebContract.searchItems(rejected).isEmpty())
+    }
     @Test
     fun searchKeywordsUseExactTitleThenTagStrippedTitle() {
         assertEquals(

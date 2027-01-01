@@ -98,6 +98,22 @@ object MovieBoxWebContract {
         .put("subjectType", 0)
         .toString()
 
+    /**
+     * Extract search items from the public web search response.
+     * Accepts the items/list/subjects variants, but rejects provider-level errors.
+     */
+    fun searchItems(root: JSONObject): List<JSONObject> {
+        if (root.has("code")) {
+            val code = root.opt("code")?.toString()?.toDoubleOrNull()?.toInt()
+            if (code != null && code != 0 && code != 200) return emptyList()
+        }
+        val data = root.optJSONObject("data") ?: root
+        val items = data.optJSONArray("items")
+            ?: data.optJSONArray("list")
+            ?: data.optJSONArray("subjects")
+            ?: return emptyList()
+        return (0 until items.length()).mapNotNull { items.optJSONObject(it) }
+    }
     /** Search terms to try when a title's mobile detail has no `detailUrl`. */
     fun searchKeywords(title: String): List<String> {
         val clean = title.trim()
@@ -128,6 +144,10 @@ object MovieBoxWebContract {
 
     private fun encode(value: String): String = URLEncoder.encode(value, "UTF-8")
 
+    /** Use the web route only when it actually supplied a playable stream. */
+    fun hasPlayableWebStream(play: MovieBoxWebPlay?): Boolean =
+        play?.streams?.isNotEmpty() == true
+
     fun parsePlay(root: JSONObject, season: Int = 0, episode: Int = 0): MovieBoxWebPlay {
         if (root.has("code")) {
             val code = root.opt("code")?.toString()?.toIntOrNull()
@@ -142,7 +162,9 @@ object MovieBoxWebContract {
         if (flagTrue(data, "limited") || flagTrue(data, "vipLocked")) {
             return MovieBoxWebPlay(emptyList(), emptyList(), restricted = true)
         }
-        val array = data.optJSONArray("streams") ?: return MovieBoxWebPlay(emptyList(), emptyList())
+        val array = data.optJSONArray("streams")
+            ?: data.optJSONArray("streamList")
+            ?: return MovieBoxWebPlay(emptyList(), emptyList())
         val streams = mutableListOf<MovieBoxWebStream>()
         for (index in 0 until array.length()) {
             val stream = array.optJSONObject(index) ?: continue

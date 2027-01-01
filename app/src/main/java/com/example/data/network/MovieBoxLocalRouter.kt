@@ -961,8 +961,11 @@ class MovieBoxLocalRouter(private val context: Context) {
                 }
 
                 path == "/search" || path == "/wefeed-mobile-bff/subject-api/search" -> {
-                    val q = qParams["keyword"] ?: qParams["q"] ?: ""
-                    val page = qParams["page"]?.toIntOrNull() ?: 1
+                    val q = (qParams["keyword"] ?: qParams["q"] ?: "").trim()
+                    val page = qParams["page"]?.toIntOrNull()?.coerceAtLeast(1) ?: 1
+                    if (q.isBlank()) {
+                        return Pair(400, toJsonString(mapOf("code" to 400, "message" to "A search term is required")))
+                    }
                     if (isAdultSearchQuery(q)) {
                         val emptyBody = mapOf(
                             "code" to 0,
@@ -970,51 +973,127 @@ class MovieBoxLocalRouter(private val context: Context) {
                         )
                         return Pair(200, toJsonString(emptyBody))
                     }
+
                     try {
                         val allRawItems = mutableListOf<Map<String, Any?>>()
                         val startSubPage = (page - 1) * 4 + 1
                         val endSubPage = startSubPage + 3
+                        var successfulMobilePages = 0
+                        var failedMobilePages = 0
 
-                        val executor = java.util.concurrent.Executors.newFixedThreadPool(4)
-                        val futures = (startSubPage..endSubPage).map { p ->
-                            executor.submit(java.util.concurrent.Callable {
-                                try {
-                                    val payload = mapOf("keyword" to q, "page" to p, "pageSize" to 20)
-                                    val raw = makeOfficialRequest("POST", "/wefeed-mobile-bff/subject-api/search", emptyMap(), toJsonString(payload))
-                                    val respMap = parseJsonToMap(raw)
-                                    val dMap = respMap["data"] as? Map<String, Any?>
-                                    ((dMap?.get("items") ?: dMap?.get("list") ?: dMap?.get("subjects")) as? List<Map<String, Any?>>) ?: emptyList()
-                                } catch (_: Exception) {
-                                    emptyList<Map<String, Any?>>()
-                                }
-                            })
-                        }
-                        futures.forEach { fut ->
+                        // Keep signed requests sequential. Parallel calls can share a short-lived
+                        // timestamp/client token and race the active host/token state.
+                        for (subPage in startSubPage..endSubPage) {
                             try {
-                                allRawItems.addAll(fut.get())
-                            } catch (_: Exception) {}
-                        }
-                        executor.shutdown()
+                                val payload = mapOf("keyword" to q, "page" to subPage, "pageSize" to 20)
+                                val raw = makeOfficialRequest(
+                                    "POST",
+                                    "/wefeed-mobile-bff/subject-api/search",
+                                    emptyMap(),
+                                    toJsonString(payload)
+                                )
+                                if (raw.isBlank()) {
+                                    failedMobilePages++
+                                    Log.w("LocalMovieBoxServer", "MovieBox mobile search page $subPage returned an empty response")
+                                    continue
+                                }
 
-                        val mapped = allRawItems
+                                val responseMap = parseJsonToMap(raw)
+                                val providerCode = responseMap["code"]?.toString()?.toDoubleOrNull()?.toInt()
+                                if (providerCode != null && providerCode != 0 && providerCode != 200) {
+                                    failedMobilePages++
+                                    Log.w("LocalMovieBoxServer", "MovieBox mobile search page $subPage returned provider code $providerCode")
+                                    continue
+                                }
+
+                                val dataMap = responseMap["data"] as? Map<String, Any?>
+                                val pageItems = (dataMap?.get("items") ?: dataMap?.get("list") ?: dataMap?.get("subjects"))
+                                    as? List<Map<String, Any?>>
+                                if (dataMap == null || pageItems == null) {
+                                    failedMobilePages++
+                                    Log.w("LocalMovieBoxServer", "MovieBox mobile search page $subPage returned an unexpected response shape")
+                                    continue
+                                }
+
+                                successfulMobilePages++
+                                allRawItems.addAll(pageItems)
+                                if (pageItems.isEmpty()) break
+                            } catch (e: Exception) {
+                                failedMobilePages++
+                                Log.w("LocalMovieBoxServer", "MovieBox mobile search page $subPage failed: ${e.message}")
+                            }
+                        }
+
+                        val mobileMapped = allRawItems
                             .filterNot { isAdultOr18PlusItem(it) }
                             .mapNotNull { mapItem(it) }
-                        val distinctMapped = mapped.distinctBy { it["id"] ?: it["subjectId"] }
+                        var finalItems = mobileMapped.distinctBy { it["id"] ?: it["subjectId"] }
+
+                        var webSearchSucceeded = false
+                        if (finalItems.isEmpty()) {
+                            try {
+                                val webResponse = webGetJson(
+                                    MovieBoxWebContract.buildSearchPath(),
+                                    postBody = MovieBoxWebContract.buildSearchBody(q)
+                                )
+                                val webItems = webResponse?.let { MovieBoxWebContract.searchItems(it) }.orEmpty()
+                                val webCode = webResponse?.opt("code")?.toString()?.toDoubleOrNull()?.toInt()
+                                webSearchSucceeded = webResponse != null && (webCode == null || webCode == 0 || webCode == 200)
+                                if (webSearchSucceeded) {
+                                    finalItems = webItems
+                                        .map { jsonToMap(it) }
+                                        .filterNot { isAdultOr18PlusItem(it) }
+                                        .mapNotNull { mapItem(it) }
+                                        .distinctBy { it["id"] ?: it["subjectId"] }
+                                }
+                                Log.i("LocalMovieBoxServer", "MovieBox web search fallback: success=$webSearchSucceeded, results=${finalItems.size}")
+                            } catch (e: Exception) {
+                                Log.w("LocalMovieBoxServer", "MovieBox web search fallback failed: ${e.message}")
+                            }
+                        }
+
                         val responseBody = mapOf(
                             "code" to 0,
                             "data" to mapOf(
-                                "items" to distinctMapped,
-                                "list" to distinctMapped
+                                "items" to finalItems,
+                                "list" to finalItems
                             )
+                        )
+
+                        val hasUnmappedMobileItems = allRawItems.isNotEmpty() && mobileMapped.isEmpty()
+                        val allSearchSourcesFailed = successfulMobilePages == 0 && !webSearchSucceeded
+                        if (finalItems.isEmpty() && (allSearchSourcesFailed || (hasUnmappedMobileItems && !webSearchSucceeded))) {
+                            Log.e(
+                                "LocalMovieBoxServer",
+                                "MovieBox search unavailable: mobilePagesSucceeded=$successfulMobilePages, mobilePagesFailed=$failedMobilePages, webSucceeded=$webSearchSucceeded"
+                            )
+                            return Pair(
+                                502,
+                                toJsonString(
+                                    mapOf(
+                                        "code" to 502,
+                                        "message" to "MovieBox search is temporarily unavailable. Check your connection and try again."
+                                    )
+                                )
+                            )
+                        }
+
+                        Log.i(
+                            "LocalMovieBoxServer",
+                            "MovieBox search completed: mobilePagesSucceeded=$successfulMobilePages, mobilePagesFailed=$failedMobilePages, results=${finalItems.size}"
                         )
                         Pair(200, toJsonString(responseBody))
                     } catch (e: Exception) {
-                        Log.e("LocalMovieBoxServer", "Search error: ${e.message}")
-                        val responseBody = mapOf(
-                            "code" to 0,
-                            "data" to mapOf("items" to emptyList<Map<String, Any?>>(), "list" to emptyList<Map<String, Any?>>())
+                        Log.e("LocalMovieBoxServer", "Search error", e)
+                        Pair(
+                            502,
+                            toJsonString(
+                                mapOf(
+                                    "code" to 502,
+                                    "message" to "MovieBox search is temporarily unavailable. Check your connection and try again."
+                                )
+                            )
                         )
-                        Pair(200, toJsonString(responseBody))
                     }
                 }
 
@@ -1671,7 +1750,7 @@ class MovieBoxLocalRouter(private val context: Context) {
 
                         var webCaptions: List<MovieBoxWebCaption> = emptyList()
 
-                        if (webPlay != null) {
+                        if (webPlay != null && MovieBoxWebContract.hasPlayableWebStream(webPlay)) {
                             webCaptions = webPlay.captions
                             streams = webPlay.streams.map { ws ->
                                 mapOf<String, Any?>(
@@ -1687,6 +1766,12 @@ class MovieBoxLocalRouter(private val context: Context) {
                             }.toMutableList()
                             Log.i("LocalMovieBoxServer", "Web playback resolved for $finalSubjectId: ${streams.size} stream(s), restricted=${webPlay.restricted}")
                         } else {
+                        if (webPlay != null) {
+                            Log.w(
+                                "LocalMovieBoxServer",
+                                "Web playback returned zero playable streams for $finalSubjectId (restricted=${webPlay.restricted}); falling back to MovieBox mobile/resource/TV resolution"
+                            )
+                        }
 
                         val rawResponse = makeOfficialRequest("GET", "/wefeed-mobile-bff/subject-api/play-info/v2", params)
 

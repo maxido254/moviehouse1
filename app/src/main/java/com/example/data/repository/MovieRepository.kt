@@ -11,6 +11,7 @@ import com.example.data.network.GetListRequest
 import com.example.data.network.MovieBoxApi
 import com.example.data.network.MxPlayerNetworkClient
 import com.example.data.preferences.PreferencesManager
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
@@ -1024,13 +1025,12 @@ class MovieRepository(
                 val items = response.data?.let { data ->
                     if (data.items.isNotEmpty()) data.items else data.list
                 } ?: emptyList()
-                if ((response.code == 200 || response.code == 0) && items.isNotEmpty()) {
-                    items
-                } else {
-                    emptyList()
-                }
+                if (response.code == 200 || response.code == 0) items else emptyList()
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                emptyList()
+                android.util.Log.e("MovieRepository", "MovieBox search request failed", e)
+                throw e
             }
         }
     }

@@ -109,9 +109,7 @@ class RecommendationAndUpdateWorker(
 
         val prefs = PreferencesManager(applicationContext)
 
-        if (prefs.notificationsUpdateEnabled) {
-            checkAndNotifyAppUpdate(prefs)
-        }
+        // Automatic update notifications are disabled so they never interrupt MovieHouse use.
 
         if (prefs.notificationsRecommendationsEnabled) {
             val now = System.currentTimeMillis()

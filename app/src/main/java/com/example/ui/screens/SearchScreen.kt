@@ -52,6 +52,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.local.FavoriteEntity
 import com.example.data.local.HistoryEntity
 import com.example.data.model.Episode
@@ -161,8 +162,11 @@ fun MovieGridItem(
 @Composable
 fun SearchScreen(viewModel: MovieViewModel) {
     val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
-    val results by viewModel.searchResults.collectAsState()
-    var searchInput by remember { mutableStateOf(viewModel.searchQuery) }
+    val results by viewModel.searchResults.collectAsStateWithLifecycle()
+    val searchSuggestions by viewModel.searchSuggestions.collectAsStateWithLifecycle()
+    val searchError = viewModel.searchError
+    val suggestions = searchSuggestions
+    var searchInput by rememberSaveable { mutableStateOf(viewModel.searchQuery) }
     var isSearchSubmitted by remember { mutableStateOf(false) }
     val searchListState = rememberLazyListState()
 
@@ -178,8 +182,16 @@ fun SearchScreen(viewModel: MovieViewModel) {
             totalItems > 0 && lastVisible >= totalItems - 4
         }
     }
-    LaunchedEffect(shouldLoadMore.value) {
-        if (shouldLoadMore.value && viewModel.canSearchLoadMore && !viewModel.isSearchLoadingMore) {
+    LaunchedEffect(
+        shouldLoadMore.value,
+        results.size,
+        viewModel.isSearchLoadingMore,
+        viewModel.canSearchLoadMore
+    ) {
+        if (shouldLoadMore.value &&
+            viewModel.canSearchLoadMore &&
+            !viewModel.isSearchLoadingMore
+        ) {
             viewModel.loadMoreSearchResults()
         }
     }
@@ -258,8 +270,6 @@ fun SearchScreen(viewModel: MovieViewModel) {
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        val suggestions by viewModel.searchSuggestions.collectAsState()
-
         if (viewModel.isSearching) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(color = CinematicRed)
@@ -332,9 +342,23 @@ fun SearchScreen(viewModel: MovieViewModel) {
         } else if (results.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(Icons.Filled.SearchOff, contentDescription = "No Results", tint = TextSecondary, modifier = Modifier.size(64.dp))
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text("No results found for \"$searchInput\"", color = TextSecondary, fontSize = 15.sp)
+                    if (searchError != null) {
+                        Icon(Icons.Filled.CloudOff, contentDescription = "Search unavailable", tint = TextSecondary, modifier = Modifier.size(56.dp))
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(searchError, color = TextSecondary, fontSize = 14.sp, textAlign = TextAlign.Center)
+                        Spacer(modifier = Modifier.height(12.dp))
+                        OutlinedButton(onClick = {
+                            viewModel.searchMovies(searchInput, immediate = true)
+                        }) {
+                            Icon(Icons.Filled.Refresh, contentDescription = null)
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Try again")
+                        }
+                    } else {
+                        Icon(Icons.Filled.SearchOff, contentDescription = "No Results", tint = TextSecondary, modifier = Modifier.size(64.dp))
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text("No results found for \"$searchInput\"", color = TextSecondary, fontSize = 15.sp)
+                    }
                 }
             }
         } else {
@@ -343,7 +367,7 @@ fun SearchScreen(viewModel: MovieViewModel) {
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.fillMaxSize()
             ) {
-                items(results) { movie ->
+                items(results, key = { it.id }) { movie ->
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -359,7 +383,16 @@ fun SearchScreen(viewModel: MovieViewModel) {
                             com.example.util.ImageOptimizer.getOptimalUrl(movie.poster, 180)
                         }
                         AsyncImage(
-                            model = searchThumb,
+                            model = androidx.compose.ui.platform.LocalContext.current.let { context ->
+                                coil.request.ImageRequest.Builder(context)
+                                    .data(searchThumb)
+                                    .memoryCacheKey(searchThumb)
+                                    .diskCacheKey(searchThumb)
+                                    .size(width = 180, height = 270)
+                                    .precision(coil.size.Precision.INEXACT)
+                                    .crossfade(false)
+                                    .build()
+                            },
                             contentDescription = movie.name,
                             contentScale = ContentScale.Crop,
                             placeholder = androidx.compose.ui.graphics.painter.ColorPainter(com.example.util.ImageOptimizer.parseAverageHue(movie.averageHue, androidx.compose.ui.graphics.Color.DarkGray)),

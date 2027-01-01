@@ -217,6 +217,7 @@ class MovieViewModel(application: Application) : AndroidViewModel(application) {
     )
 
     val searchResults: StateFlow<List<MovieSubject>> get() = homeViewModel.searchResults
+    val searchError: String? get() = homeViewModel.searchError
     var isSearching: Boolean
         get() = homeViewModel.isSearching
         set(value) { homeViewModel.isSearching = value }

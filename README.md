@@ -1,7 +1,7 @@
-# AnyFilm
+# MovieHouse
 
 <p align="center">
-  <img src="assets/logo.png" alt="AnyFilm Logo" width="100" height="100" style="border-radius: 20px;"/>
+  <img src="app/src/main/res/drawable-nodpi/moviehouse_brand.webp" alt="MovieHouse Logo" width="240" style="border-radius: 20px;"/>
 </p>
 
 <p align="center">
@@ -9,25 +9,24 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/solo12345689/AnyFilm/releases/latest"><img src="https://img.shields.io/badge/Download_APK-Latest-E50914.svg?style=for-the-badge&logo=android&logoColor=white" alt="Download AnyFilm APK"/></a>
-  <a href="https://anyfilm.pages.dev/"><img src="https://img.shields.io/badge/Official_Website-anyfilm.pages.dev-1E88E5.svg?style=for-the-badge&logo=googlechrome&logoColor=white" alt="AnyFilm Official Website"/></a>
-  <a href="https://t.me/AnyFilmOfficial"><img src="https://img.shields.io/badge/Telegram-@AnyFilmOfficial-26A5E4.svg?style=for-the-badge&logo=telegram&logoColor=white" alt="Join AnyFilm Telegram"/></a>
+  <a href="https://github.com/maxido254/moviehouse1/releases/latest"><img src="https://img.shields.io/badge/Download_APK-Latest-7C3AED.svg?style=for-the-badge&logo=android&logoColor=white" alt="Download MovieHouse APK"/></a>
+  <a href="https://wa.me/254115710055"><img src="https://img.shields.io/badge/WhatsApp-Support-25D366.svg?style=for-the-badge&logo=whatsapp&logoColor=white" alt="MovieHouse WhatsApp Support"/></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/solo12345689/AnyFilm/releases"><img src="https://img.shields.io/github/v/release/solo12345689/AnyFilm?label=Version&color=red&style=for-the-badge&logo=android" alt="Latest Version"/></a>
-  <a href="https://github.com/solo12345689/AnyFilm"><img src="https://img.shields.io/badge/Kotlin-2.0-blue.svg?style=for-the-badge&logo=kotlin" alt="Kotlin"/></a>
+  <a href="https://github.com/maxido254/moviehouse1/releases"><img src="https://img.shields.io/github/v/release/solo12345689/AnyFilm?label=Version&color=red&style=for-the-badge&logo=android" alt="Latest Version"/></a>
+  <a href="https://github.com/maxido254/moviehouse1"><img src="https://img.shields.io/badge/Kotlin-2.0-blue.svg?style=for-the-badge&logo=kotlin" alt="Kotlin"/></a>
   <a href="https://developer.android.com/jetpack/compose"><img src="https://img.shields.io/badge/Jetpack_Compose-Material_3-green.svg?style=for-the-badge&logo=jetpackcompose" alt="Compose"/></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge" alt="License"/></a>
 </p>
 
 ---
 
-**AnyFilm** is a free, ad-free Android streaming app and **APK download** for watching **movies, web series, anime, live TV channels, and live sports** in HD/4K — with fast **offline video downloads** and built-in music streaming. Powered by **Jetpack Compose**, **Material 3**, and **Media3 ExoPlayer**, it brings multiple streaming providers together in a fast, clean mobile experience with no account required.
+**MovieHouse** is an Android media app for discovering and watching movies and series, using Live TV, listening to music, and managing offline downloads. It is based on the **MIT-licensed AnyFilm 4.12 source** and keeps the upstream app's Kotlin, Jetpack Compose, Material 3, and Media3 foundations, with MovieHouse branding and project-specific fixes.
 
 > [!WARNING]
-> **Official Sources & Security Notice:**
-> **[https://anyfilm.pages.dev/](https://anyfilm.pages.dev/)**, our official GitHub repository (`github.com/solo12345689/AnyFilm`), and our official Telegram channel (**[@AnyFilmOfficial](https://t.me/AnyFilmOfficial)**) are the **only official sources** for AnyFilm. APKs downloaded from any other third-party website or mirror may be modified and could contain **viruses or malware**. Always download directly from **[https://anyfilm.pages.dev/](https://anyfilm.pages.dev/)**, our [GitHub Releases](https://github.com/solo12345689/AnyFilm/releases/latest), or **[@AnyFilmOfficial](https://t.me/AnyFilmOfficial)**.
+> **Download and security notice:**
+> The official MovieHouse source and release builds are published in this repository. Get APKs from [MovieHouse GitHub Releases](https://github.com/maxido254/moviehouse1/releases/latest), and avoid unofficial mirrors that may distribute modified or unsafe packages. MovieHouse is a rebranded derivative; it is not an official AnyFilm distribution. See [TRADEMARK.md](TRADEMARK.md).
 
 ---
 
@@ -93,7 +92,7 @@
 
 ## 🚀 Setup & Installation
 
-1. Download the official APK from **[https://anyfilm.pages.dev/](https://anyfilm.pages.dev/)** or the [GitHub Releases](https://github.com/solo12345689/AnyFilm/releases/latest) page.
+1. Download the MovieHouse APK from the [GitHub Releases](https://github.com/maxido254/moviehouse1/releases/latest) page.
 2. Enable *"Install from unknown sources"* in your Android device settings if prompted.
 3. Open the app and enjoy!
 
@@ -107,8 +106,8 @@
 
 ### 1. Clone the Repository
 ```bash
-git clone https://github.com/solo12345689/AnyFilm.git
-cd AnyFilm
+git clone https://github.com/maxido254/moviehouse1.git
+cd moviehouse1
 ```
 
 ### 2. Generate Debug APK
@@ -147,10 +146,10 @@ The signed release APK will be at:
 
 ## 📊 Star History
 
-<a href="https://www.star-history.com/?repos=solo12345689%2FAnyFilm&type=date&legend=top-left">
+<a href="https://www.star-history.com/?repos=maxido254%2Fmoviehouse1&type=date&legend=top-left">
  <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=solo12345689/AnyFilm&type=date&theme=dark&legend=top-left" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=solo12345689/AnyFilm&type=date&legend=top-left" />
+   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=maxido254/moviehouse1&type=date&theme=dark&legend=top-left" />
+   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=maxido254/moviehouse1&type=date&legend=top-left" />
    <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=solo12345689/AnyFilm&type=date&legend=top-left" />
  </picture>
 </a>
@@ -159,11 +158,10 @@ The signed release APK will be at:
 
 ## 📄 License
 
-This project is licensed under the [MIT License](LICENSE).  
-You are free to use, fork, and modify this project, provided that proper credit and copyright notice to the original creator (**solo12345689**) are included in all copies or substantial portions of the software.
+This project is licensed under the [MIT License](LICENSE). It is a rebranded derivative of [AnyFilm](https://github.com/solo12345689/AnyFilm), and the original creator **solo12345689** retains the upstream copyright notice. The AnyFilm name and logo are not used as MovieHouse branding; see [TRADEMARK.md](TRADEMARK.md).
 
 ---
 
 <p align="center">
-  Made with ❤️ by <a href="https://github.com/solo12345689">solo12345689</a>
+  Made with ❤️ by <a href="https://github.com/maxido254">maxidoinc</a>, based on the MIT-licensed AnyFilm project by <a href="https://github.com/solo12345689">solo12345689</a>
 </p>

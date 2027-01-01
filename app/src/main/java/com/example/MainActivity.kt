@@ -68,15 +68,17 @@ class MainActivity : AppCompatActivity() {
         MovieBoxLocalRouter.getInstance(applicationContext)
 
         val imageDispatcher = okhttp3.Dispatcher().apply {
-            maxRequests = 128
-            maxRequestsPerHost = 48
+            // Keep poster concurrency high enough for grids without overwhelming
+            // mobile radios, the upstream CDN, or low-memory Android devices.
+            maxRequests = 48
+            maxRequestsPerHost = 10
         }
 
         // Dedicated high-speed OkHttpClient for image/poster loading with parallel connection pool
         val imageOkHttpClient = okhttp3.OkHttpClient.Builder()
             .dns(com.example.data.network.AppDohDns)
             .dispatcher(imageDispatcher)
-            .connectionPool(com.example.data.network.AppDohDns.registerConnectionPool(okhttp3.ConnectionPool(64, 15, java.util.concurrent.TimeUnit.MINUTES)))
+            .connectionPool(com.example.data.network.AppDohDns.registerConnectionPool(okhttp3.ConnectionPool(24, 5, java.util.concurrent.TimeUnit.MINUTES)))
             .connectTimeout(10, java.util.concurrent.TimeUnit.SECONDS)
             .readTimeout(15, java.util.concurrent.TimeUnit.SECONDS)
             .retryOnConnectionFailure(true)
@@ -90,20 +92,17 @@ class MainActivity : AppCompatActivity() {
             .okHttpClient(imageOkHttpClient)
             .memoryCache {
                 coil.memory.MemoryCache.Builder(applicationContext)
-                    .maxSizePercent(0.35) // 35% app memory dedicated to instant poster display
-                    .strongReferencesEnabled(true)
+                    .maxSizePercent(0.20)
                     .build()
             }
             .diskCache {
                 coil.disk.DiskCache.Builder()
                     .directory(applicationContext.cacheDir.resolve("image_cache"))
-                    .maxSizeBytes(250L * 1024 * 1024) // 250MB persistent fast disk cache
+                    .maxSizeBytes(160L * 1024 * 1024)
                     .build()
             }
-            .respectCacheHeaders(false) // Cache posters aggressively regardless of remote headers
-            .crossfade(false) // Instant 0ms transition for zero display lag
-            .allowHardware(true) // Direct GPU rendering for fastest draw speed
-            .allowRgb565(true) // Reduce memory footprint by 50% for 2x faster bitmap decode
+            .crossfade(false)
+            .allowHardware(true)
             .build()
         coil.Coil.setImageLoader(imageLoader)
 
@@ -134,7 +133,8 @@ class MainActivity : AppCompatActivity() {
 
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
-        if (viewModel.playInfo != null) {
+        // Picture-in-picture needs Android 8 (API 26); minSdk is 24.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && viewModel.playInfo != null) {
             val pipBuilder = android.app.PictureInPictureParams.Builder()
             val aspectRatio = android.util.Rational(16, 9)
             pipBuilder.setAspectRatio(aspectRatio)

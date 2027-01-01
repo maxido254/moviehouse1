@@ -1,5 +1,6 @@
 package com.example.util
 
+import android.annotation.SuppressLint
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -19,6 +20,8 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.util.concurrent.TimeUnit
 
+// Each notify() is reached only after hasNotificationPermission(), which lint cannot follow.
+@SuppressLint("MissingPermission")
 object AppNotificationHelper {
 
     const val CHANNEL_UPDATES = "anyfilm_updates"

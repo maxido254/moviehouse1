@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lint>
+    <!-- Media3 marks much of its player API unstable. Opt in once for the whole app. -->
+    <issue id="UnsafeOptInUsageError">
+        <option name="opt-in" value="androidx.media3.common.util.UnstableApi" />
+    </issue>
+
+    <!-- These override Media3's own player layouts, where android:tint works from API 21. -->
+    <issue id="UseAppTint">
+        <ignore path="src/main/res/layout/androidx_media3_ui_player_control_view.xml" />
+        <ignore path="src/main/res/layout/exo_player_control_view.xml" />
+    </issue>
+</lint>

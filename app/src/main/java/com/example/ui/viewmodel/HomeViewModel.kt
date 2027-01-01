@@ -20,6 +20,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -38,6 +39,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     var isDashboardLoading by mutableStateOf(false)
     var isCategoryLoading by mutableStateOf(false)
     var isSearching by mutableStateOf(false)
+    var searchError by mutableStateOf<String?>(null)
     var searchQuery by mutableStateOf("")
     var searchPage by mutableStateOf(1)
         private set
@@ -92,6 +94,8 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     val activeCategories: StateFlow<List<Pair<Int, String>>> = _activeCategories.asStateFlow()
 
     private var searchJob: Job? = null
+    private var searchMoreJob: Job? = null
+    private var searchGeneration = 0L
 
     fun clearAllFeeds() {
         _trendingMovies.value = emptyList()
@@ -251,16 +255,25 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     private var suggestionsJob: Job? = null
 
     fun loadSearchSuggestions(query: String? = null) {
+        val cleanQuery = query?.trim()?.takeIf { it.isNotEmpty() }
         suggestionsJob?.cancel()
         suggestionsJob = viewModelScope.launch {
-            if (!query.isNullOrBlank()) {
-                delay(150)
-            }
             try {
-                val suggestions = repository.getSearchSuggestions(query)
+                if (cleanQuery != null) {
+                    // Avoid a network request for every single typed character.
+                    if (cleanQuery.length < 2) {
+                        _searchSuggestions.value = emptyList()
+                        return@launch
+                    }
+                    delay(250)
+                }
+                val suggestions = repository.getSearchSuggestions(cleanQuery)
+                kotlinx.coroutines.currentCoroutineContext().ensureActive()
                 _searchSuggestions.value = suggestions
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                android.util.Log.e("HomeViewModel", "Failed to load suggestions", e)
+                android.util.Log.w("HomeViewModel", "Failed to load search suggestions", e)
             }
         }
     }
@@ -493,60 +506,99 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun searchMovies(query: String, immediate: Boolean = false) {
-        searchQuery = query
-        searchPage = 1
-        canSearchLoadMore = true
-        searchJob?.cancel()
+        val cleanQuery = query.trim()
+        searchGeneration += 1
+        val requestGeneration = searchGeneration
 
-        if (query.isBlank()) {
-            _searchResults.value = emptyList()
+        searchJob?.cancel()
+        searchMoreJob?.cancel()
+        searchMoreJob = null
+        isSearchLoadingMore = false
+
+        searchQuery = cleanQuery
+        searchPage = 1
+        canSearchLoadMore = false
+        searchError = null
+        _searchResults.value = emptyList()
+
+        if (cleanQuery.isBlank()) {
             isSearching = false
             loadSearchSuggestions(null)
             return
         }
 
+        isSearching = true
         searchJob = viewModelScope.launch {
-            if (!immediate) delay(350)
-            isSearching = true
             try {
-                loadSearchSuggestions(query)
-                val results = repository.search(query, 1)
+                if (!immediate) delay(350)
+                loadSearchSuggestions(cleanQuery)
+                val results = repository.search(cleanQuery, 1)
+                if (requestGeneration != searchGeneration) return@launch
+
                 _searchResults.value = results
                 canSearchLoadMore = results.size >= 10
-            } catch (_: CancellationException) {
-            } catch (_: Exception) {
-                _searchResults.value = emptyList()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (requestGeneration == searchGeneration) {
+                    _searchResults.value = emptyList()
+                    val httpCode = (e as? retrofit2.HttpException)?.code()
+                    searchError = when {
+                        httpCode == 502 -> "MovieBox search is temporarily unavailable. Check your connection and try again."
+                        httpCode != null && httpCode in 400..499 -> "MovieBox rejected the search request (HTTP $httpCode). Please try again."
+                        !e.message.isNullOrBlank() -> e.message
+                        else -> "Search could not be completed. Check your connection and try again."
+                    }
+                    android.util.Log.e("HomeViewModel", "Movie search failed", e)
+                }
             } finally {
-                isSearching = false
+                // A cancelled older request must not hide the loading state of a newer one.
+                if (requestGeneration == searchGeneration) {
+                    isSearching = false
+                }
             }
         }
     }
 
     fun loadMoreSearchResults() {
         val query = searchQuery
-        if (query.isBlank() || isSearchLoadingMore || !canSearchLoadMore) return
+        if (query.isBlank() || isSearching || isSearchLoadingMore || !canSearchLoadMore) return
+
+        val requestGeneration = searchGeneration
+        val nextPage = searchPage + 1
         isSearchLoadingMore = true
-        viewModelScope.launch {
+        searchMoreJob?.cancel()
+        searchMoreJob = viewModelScope.launch {
             try {
-                val nextPage = searchPage + 1
                 val more = repository.search(query, nextPage)
-                if (more.isNotEmpty()) {
-                    searchPage = nextPage
-                    val current = _searchResults.value.toMutableList()
-                    val existingIds = current.map { it.id }.toSet()
-                    val filtered = more.filter { !existingIds.contains(it.id) }
-                    if (filtered.isNotEmpty()) {
-                        current.addAll(filtered)
-                        _searchResults.value = current
-                    }
-                    canSearchLoadMore = more.size >= 10
-                } else {
+                if (requestGeneration != searchGeneration || query != searchQuery) return@launch
+
+                if (more.isEmpty()) {
                     canSearchLoadMore = false
+                } else {
+                    val current = _searchResults.value
+                    val existingIds = current.mapTo(mutableSetOf()) { it.id }
+                    val filtered = more.filter { existingIds.add(it.id) }
+                    if (filtered.isNotEmpty()) {
+                        _searchResults.value = current + filtered
+                        searchPage = nextPage
+                        canSearchLoadMore = more.size >= 10
+                    } else {
+                        // The provider repeated the same page; stop instead of looping forever.
+                        canSearchLoadMore = false
+                    }
                 }
-            } catch (_: Exception) {
-                canSearchLoadMore = false
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (requestGeneration == searchGeneration) {
+                    canSearchLoadMore = false
+                    android.util.Log.w("HomeViewModel", "Could not load the next search page", e)
+                }
             } finally {
-                isSearchLoadingMore = false
+                if (requestGeneration == searchGeneration) {
+                    isSearchLoadingMore = false
+                }
             }
         }
     }
