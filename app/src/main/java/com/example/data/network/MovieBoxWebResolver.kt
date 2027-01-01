@@ -98,6 +98,22 @@ object MovieBoxWebContract {
         .put("subjectType", 0)
         .toString()
 
+    /**
+     * Extract search items from the public web search response.
+     * Accepts the items/list/subjects variants, but rejects provider-level errors.
+     */
+    fun searchItems(root: JSONObject): List<JSONObject> {
+        if (root.has("code")) {
+            val code = root.opt("code")?.toString()?.toDoubleOrNull()?.toInt()
+            if (code != null && code != 0 && code != 200) return emptyList()
+        }
+        val data = root.optJSONObject("data") ?: root
+        val items = data.optJSONArray("items")
+            ?: data.optJSONArray("list")
+            ?: data.optJSONArray("subjects")
+            ?: return emptyList()
+        return (0 until items.length()).mapNotNull { items.optJSONObject(it) }
+    }
     /** Search terms to try when a title's mobile detail has no `detailUrl`. */
     fun searchKeywords(title: String): List<String> {
         val clean = title.trim()
