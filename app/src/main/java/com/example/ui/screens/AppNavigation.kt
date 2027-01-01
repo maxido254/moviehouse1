@@ -139,57 +139,31 @@ fun SplashScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(
-                        Color(0xFF241642),
-                        ObsidianDark,
-                        Color(0xFF080510)
-                    )
-                )
-            ),
+            .background(Color.Black),
         contentAlignment = Alignment.Center
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
             modifier = Modifier
+                .fillMaxWidth()
                 .alpha(alphaAnim)
                 .scale(scaleAnim)
+                .padding(horizontal = 12.dp)
         ) {
-            // Standalone App Logo sitting cleanly on dark background
+            // Exact MovieHouse artwork supplied by the user. Keep its wide aspect ratio
+            // so the curtains, silhouettes and lettering remain fully visible.
             androidx.compose.foundation.Image(
                 painter = painterResource(id = R.drawable.moviehouse_brand),
-                contentDescription = "MovieHouse Logo",
+                contentDescription = "MovieHouse",
                 contentScale = ContentScale.Fit,
-                modifier = Modifier.size(210.dp)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = 480.dp)
+                    .aspectRatio(947f / 612f)
             )
 
-            Spacer(modifier = Modifier.height(20.dp))
-
-            // Cinematic App Title
-            Text(
-                text = buildAnnotatedString {
-                    append("MOVIE")
-                    withStyle(SpanStyle(color = Color(0xFFA78BFA))) {
-                        append("HOUSE")
-                    }
-                },
-                fontSize = 24.sp,
-                fontWeight = FontWeight.ExtraBold,
-                letterSpacing = 3.sp,
-                color = TextPrimary
-            )
-
-            Spacer(modifier = Modifier.height(6.dp))
-
-            Text(
-                text = "Stream Endless Cinema",
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Normal,
-                letterSpacing = 1.5.sp,
-                color = TextSecondary
-            )
+            Spacer(modifier = Modifier.height(16.dp))
 
             Text(
                 text = "by maxidoinc",
@@ -199,7 +173,7 @@ fun SplashScreen(
                 color = TextSecondary.copy(alpha = 0.78f)
             )
 
-            Spacer(modifier = Modifier.height(32.dp))
+            Spacer(modifier = Modifier.height(28.dp))
 
             // Smooth sleek loading bar
             CircularProgressIndicator(
@@ -428,7 +402,7 @@ fun ForceUpdateFullScreen(
         ) {
             // Standalone App Logo sitting cleanly on dark background
             Image(
-                painter = painterResource(id = R.drawable.moviehouse_brand),
+                painter = painterResource(id = R.drawable.moviehouse_launcher),
                 contentDescription = "MovieHouse",
                 contentScale = ContentScale.Fit,
                 modifier = Modifier.size(176.dp)
@@ -621,9 +595,9 @@ fun AppUpdateDialog(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Image(
-                    painter = painterResource(id = R.drawable.moviehouse_brand),
+                    painter = painterResource(id = R.drawable.moviehouse_launcher),
                     contentDescription = "MovieHouse",
-                    contentScale = ContentScale.Crop,
+                    contentScale = ContentScale.Fit,
                     modifier = Modifier
                         .size(64.dp)
                         .clip(RoundedCornerShape(14.dp))
@@ -840,9 +814,9 @@ fun MainContent(viewModel: MovieViewModel) {
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Image(
-                            painter = painterResource(id = R.drawable.moviehouse_brand),
+                            painter = painterResource(id = R.drawable.moviehouse_launcher),
                             contentDescription = "MovieHouse",
-                            contentScale = ContentScale.Crop,
+                            contentScale = ContentScale.Fit,
                             modifier = Modifier
                                 .size(46.dp)
                                 .clip(RoundedCornerShape(10.dp))
