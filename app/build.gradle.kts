@@ -131,3 +131,52 @@ dependencies {
   testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")
   testImplementation("org.json:json:20240303")
 }
+
+ 
+ // Rebuild the checked-in, optimized MovieHouse WebP artwork from ordered source chunks.
+ // Keeping the binary source in branding-assets lets the repository update the images
+ // without relying on external downloads or generated assets in the CI environment.
+ val prepareMovieHouseBranding by tasks.registering {
+   val brandingDir = rootProject.file("branding-assets")
+   val splashOutput = project.file("src/main/res/drawable-nodpi/moviehouse_brand.webp")
+   val launcherOutput = project.file("src/main/res/drawable-nodpi/moviehouse_launcher.webp")
+ 
+   inputs.dir(brandingDir)
+   outputs.files(splashOutput, launcherOutput)
+ 
+   doLast {
+     fun decodeBrandingAsset(prefix: String, expectedParts: Int, output: File) {
+       val files = brandingDir.listFiles()
+         ?.filter { it.isFile && it.name.matches(Regex("${prefix}-[0-9]{2}\\\\.b64")) }
+         ?.sortedBy { it.name }
+         ?: emptyList()
+       check(files.size == expectedParts) {
+         "Expected $expectedParts $prefix artwork chunks in $brandingDir, found ${files.size}"
+       }
+ 
+       val encoded = files.joinToString(separator = "") { it.readText().trim() }
+       val bytes = java.util.Base64.getDecoder().decode(encoded)
+       check(
+         bytes.size > 32 &&
+           bytes[0] == 'R'.code.toByte() &&
+           bytes[1] == 'I'.code.toByte() &&
+           bytes[2] == 'F'.code.toByte() &&
+           bytes[3] == 'F'.code.toByte() &&
+           bytes[8] == 'W'.code.toByte() &&
+           bytes[9] == 'E'.code.toByte() &&
+           bytes[10] == 'B'.code.toByte() &&
+           bytes[11] == 'P'.code.toByte()
+       ) { "Invalid WebP artwork assembled for $prefix" }
+ 
+       output.parentFile.mkdirs()
+       output.writeBytes(bytes)
+     }
+ 
+     decodeBrandingAsset("splash", 8, splashOutput)
+     decodeBrandingAsset("launcher", 9, launcherOutput)
+   }
+ }
+ 
+ tasks.named("preBuild").configure {
+   dependsOn(prepareMovieHouseBranding)
+ }
