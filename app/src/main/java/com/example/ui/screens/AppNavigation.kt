@@ -620,20 +620,14 @@ fun AppUpdateDialog(
                     .padding(horizontal = 24.dp, vertical = 26.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // App Logo / Update Icon
-                Box(
+                Image(
+                    painter = painterResource(id = R.drawable.moviehouse_brand),
+                    contentDescription = "MovieHouse",
+                    contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .size(64.dp)
-                        .background(Color(0xFF0EA2DE).copy(alpha = 0.15f), shape = CircleShape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.SystemUpdate,
-                        contentDescription = "Update",
-                        tint = Color(0xFF0EA2DE),
-                        modifier = Modifier.size(34.dp)
-                    )
-                }
+                        .clip(RoundedCornerShape(14.dp))
+                )
 
                 Spacer(modifier = Modifier.height(16.dp))
 
