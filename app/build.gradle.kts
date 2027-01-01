@@ -1,5 +1,6 @@
 import com.google.gms.googleservices.GoogleServicesPlugin.MissingGoogleServicesStrategy
 import java.util.Properties
+import java.util.Base64
 import java.io.FileInputStream
 import java.io.File
 
@@ -155,17 +156,11 @@ dependencies {
        }
  
        val encoded = files.joinToString(separator = "") { it.readText().trim() }
-       val bytes = java.util.Base64.getDecoder().decode(encoded)
+       val bytes = Base64.getDecoder().decode(encoded)
        check(
          bytes.size > 32 &&
-           bytes[0] == 'R'.code.toByte() &&
-           bytes[1] == 'I'.code.toByte() &&
-           bytes[2] == 'F'.code.toByte() &&
-           bytes[3] == 'F'.code.toByte() &&
-           bytes[8] == 'W'.code.toByte() &&
-           bytes[9] == 'E'.code.toByte() &&
-           bytes[10] == 'B'.code.toByte() &&
-           bytes[11] == 'P'.code.toByte()
+           bytes.copyOfRange(0, 4).contentEquals(byteArrayOf(82, 73, 70, 70)) &&
+           bytes.copyOfRange(8, 12).contentEquals(byteArrayOf(87, 69, 66, 80))
        ) { "Invalid WebP artwork assembled for $prefix" }
  
        output.parentFile.mkdirs()
