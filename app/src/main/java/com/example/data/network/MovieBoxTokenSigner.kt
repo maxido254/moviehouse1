@@ -162,6 +162,7 @@ class MovieBoxTokenSigner(
             else -> "Asia/Kolkata"
         }
 
+        val isSearchEndpoint = endpoint.contains("/subject-api/search")
         val isCacheable = (method == "GET" && !endpoint.contains("profile") && !endpoint.contains("see-list-v2")) ||
                 endpoint.contains("/subject-api/get") ||
                 endpoint.contains("/subject-api/trending") ||
@@ -172,7 +173,8 @@ class MovieBoxTokenSigner(
                 endpoint.contains("/subject-api/play-info") ||
                 endpoint.contains("/subject-api/get-ext-captions")
 
-        val cacheKey = "$method|$endpoint|${queryParams.entries.sortedBy { it.key }.joinToString("&") { "${it.key}=${it.value}" }}|$bodyString|$region|$spCode"
+        // Ignore legacy cached search responses and avoid reusing old empty/error payloads.
+        val cacheKey = "$method|$endpoint|${queryParams.entries.sortedBy { it.key }.joinToString("&") { "${it.key}=${it.value}" }}|$bodyString|$region|$spCode${if (isSearchEndpoint) "|search-v2" else ""}"
 
         if (isCacheable) {
             val now = System.currentTimeMillis()
@@ -451,7 +453,19 @@ class MovieBoxTokenSigner(
             }
         }
 
-        if (isCacheable && resBody.isNotEmpty() && !resBody.contains("Internal Server Error") && !resBody.contains("JWT token has expired")) {
+        val searchResponseCode = if (isSearchEndpoint) {
+            LocalServerJsonUtils.parseJsonToMap(resBody)["code"]?.toString()?.toDoubleOrNull()?.toInt()
+        } else {
+            null
+        }
+        val searchResponseIsSuccessful = !isSearchEndpoint || searchResponseCode == 0 || searchResponseCode == 200
+        if (isCacheable &&
+            lastResponseCode in 200..299 &&
+            searchResponseIsSuccessful &&
+            resBody.isNotEmpty() &&
+            !resBody.contains("Internal Server Error") &&
+            !resBody.contains("JWT token has expired")
+        ) {
             val now = System.currentTimeMillis()
             responseCache[cacheKey] = Pair(now, resBody)
             diskCachePrefs.edit()
