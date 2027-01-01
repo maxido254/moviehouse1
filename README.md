@@ -1,7 +1,7 @@
 # MovieHouse
 
 <p align="center">
-  <img src="assets/moviehouse-logo.webp" alt="MovieHouse Logo" width="240" style="border-radius: 20px;"/>
+  <img src="app/src/main/res/drawable-nodpi/moviehouse_brand.webp" alt="MovieHouse Logo" width="240" style="border-radius: 20px;"/>
 </p>
 
 <p align="center">
