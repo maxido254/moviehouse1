@@ -147,7 +147,7 @@ dependencies {
    doLast {
      fun decodeBrandingAsset(prefix: String, expectedParts: Int, output: File) {
        val files = brandingDir.listFiles()
-         ?.filter { it.isFile && it.name.matches(Regex("${prefix}-[0-9]{2}\\\\.b64")) }
+         ?.filter { it.isFile && it.name.matches(Regex("${prefix}-[0-9]{2}\\.b64")) }
          ?.sortedBy { it.name }
          ?: emptyList()
        check(files.size == expectedParts) {
