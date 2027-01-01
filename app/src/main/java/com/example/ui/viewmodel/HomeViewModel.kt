@@ -542,8 +542,13 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             } catch (e: Exception) {
                 if (requestGeneration == searchGeneration) {
                     _searchResults.value = emptyList()
-                    searchError = e.message?.takeIf { it.isNotBlank() }
-                        ?: "Search could not be completed. Check your connection and try again."
+                    val httpCode = (e as? retrofit2.HttpException)?.code()
+                    searchError = when {
+                        httpCode == 502 -> "MovieBox search is temporarily unavailable. Check your connection and try again."
+                        httpCode != null && httpCode in 400..499 -> "MovieBox rejected the search request (HTTP $httpCode). Please try again."
+                        !e.message.isNullOrBlank() -> e.message
+                        else -> "Search could not be completed. Check your connection and try again."
+                    }
                     android.util.Log.e("HomeViewModel", "Movie search failed", e)
                 }
             } finally {
