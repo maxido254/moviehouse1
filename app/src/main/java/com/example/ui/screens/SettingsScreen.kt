@@ -1610,11 +1610,13 @@ fun SettingsScreen(
                                 .padding(14.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(
-                                imageVector = Icons.Filled.Business,
-                                contentDescription = "Company",
-                                tint = CinematicRed,
-                                modifier = Modifier.size(22.dp)
+                            Image(
+                                painter = painterResource(id = R.drawable.moviehouse_brand),
+                                contentDescription = "MovieHouse",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .clip(RoundedCornerShape(10.dp))
                             )
                             Spacer(modifier = Modifier.width(14.dp))
                             Column {
