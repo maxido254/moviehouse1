@@ -160,17 +160,7 @@ fun SplashScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .widthIn(max = 480.dp)
-                    .aspectRatio(947f / 612f)
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Text(
-                text = "by maxidoinc",
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Medium,
-                letterSpacing = 1.sp,
-                color = TextSecondary.copy(alpha = 0.78f)
+                    .aspectRatio(16f / 9f)
             )
 
             Spacer(modifier = Modifier.height(28.dp))
