@@ -165,6 +165,7 @@ fun SearchScreen(viewModel: MovieViewModel) {
     val results by viewModel.searchResults.collectAsStateWithLifecycle()
     val searchSuggestions by viewModel.searchSuggestions.collectAsStateWithLifecycle()
     val searchError = viewModel.searchError
+    val suggestions = searchSuggestions
     var searchInput by rememberSaveable { mutableStateOf(viewModel.searchQuery) }
     var isSearchSubmitted by remember { mutableStateOf(false) }
     val searchListState = rememberLazyListState()
