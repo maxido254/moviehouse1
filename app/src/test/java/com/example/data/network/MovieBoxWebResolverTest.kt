@@ -194,6 +194,28 @@ class MovieBoxWebResolverTest {
     }
 
     @Test
+    fun webSearchItemsAcceptItemsListAndSubjectsButRejectProviderErrors() {
+        val itemsResponse = JSONObject(
+            """{"code":0,"data":{"items":[{"subjectId":"101","title":"Doomsday"}]}}"""
+        )
+        assertEquals("Doomsday", MovieBoxWebContract.searchItems(itemsResponse).single().getString("title"))
+
+        val listResponse = JSONObject(
+            """{"code":200,"data":{"list":[{"subjectId":"102","title":"Doomsday"}]}}"""
+        )
+        assertEquals("102", MovieBoxWebContract.searchItems(listResponse).single().getString("subjectId"))
+
+        val subjectsResponse = JSONObject(
+            """{"data":{"subjects":[{"subjectId":"103","title":"Doomsday"}]}}"""
+        )
+        assertEquals("103", MovieBoxWebContract.searchItems(subjectsResponse).single().getString("subjectId"))
+
+        val rejected = JSONObject(
+            """{"code":401,"message":"token rejected","data":{"items":[{"subjectId":"104","title":"Doomsday"}]}}"""
+        )
+        assertTrue(MovieBoxWebContract.searchItems(rejected).isEmpty())
+    }
+    @Test
     fun searchKeywordsUseExactTitleThenTagStrippedTitle() {
         assertEquals(
             listOf("Spider-Man: Brand New Day[Hindi]", "Spider-Man: Brand New Day"),
