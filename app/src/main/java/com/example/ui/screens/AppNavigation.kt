@@ -159,9 +159,10 @@ fun SplashScreen(
         ) {
             // Standalone App Logo sitting cleanly on dark background
             androidx.compose.foundation.Image(
-                painter = painterResource(id = R.drawable.moviehouse_logo),
+                painter = painterResource(id = R.drawable.moviehouse_brand),
                 contentDescription = "MovieHouse Logo",
-                modifier = Modifier.size(110.dp)
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.size(210.dp)
             )
 
             Spacer(modifier = Modifier.height(20.dp))
@@ -427,9 +428,10 @@ fun ForceUpdateFullScreen(
         ) {
             // Standalone App Logo sitting cleanly on dark background
             Image(
-                painter = painterResource(id = R.drawable.moviehouse_logo),
+                painter = painterResource(id = R.drawable.moviehouse_brand),
                 contentDescription = "MovieHouse",
-                modifier = Modifier.size(100.dp)
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.size(176.dp)
             )
 
             Spacer(modifier = Modifier.height(24.dp))
@@ -828,6 +830,48 @@ fun MainContent(viewModel: MovieViewModel) {
             BackHandler { activeTab = "home" }
         }
         Scaffold(
+            topBar = {
+                if (!showMusicShell &&
+                    viewModel.playInfo == null &&
+                    viewModel.playingDownloadedFile == null &&
+                    !viewModel.isLiveTvPlaying &&
+                    !viewModel.isPlaybackLoading
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(62.dp)
+                            .background(ObsidianDark)
+                            .padding(horizontal = 16.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Image(
+                            painter = painterResource(id = R.drawable.moviehouse_brand),
+                            contentDescription = "MovieHouse",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .size(46.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                        )
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Column {
+                            Text(
+                                text = "MovieHouse",
+                                color = TextPrimary,
+                                fontSize = 17.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                letterSpacing = 0.4.sp
+                            )
+                            Text(
+                                text = "MOVIES  •  SERIES  •  LIVE TV",
+                                color = TextSecondary,
+                                fontSize = 9.sp,
+                                letterSpacing = 1.sp
+                            )
+                        }
+                    }
+                }
+            },
             bottomBar = {
                 if (!showMusicShell && viewModel.playInfo == null && viewModel.playingDownloadedFile == null && !viewModel.isLiveTvPlaying) {
                     NavigationBar(
